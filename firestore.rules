@@ -1,0 +1,68 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: trips
+    // Document ID: {tripId}
+    // Fields:
+    //   - passengerName: string (required)
+    //   - pickupLocation: string (required)
+    //   - dropoffLocation: string (required)
+    //   - status: string (required, enum)
+    //   - fare: number (optional)
+    //   - estimatedArrival: string (optional)
+    //   - driverId: string (required)
+    //   - createdAt: timestamp (required)
+    //
+    // Collection: drivers
+    // Document ID: {driverId}
+    // Fields:
+    //   - uid: string (required)
+    //   - isOnline: boolean (required)
+    //   - currentTripId: string (optional)
+    //   - lastLocation: map (optional)
+    //   - totalEarningsToday: number (optional)
+    //
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isValidTrip(data) {
+      return data.passengerName is string && data.passengerName.size() < 100 &&
+             data.pickupLocation is string && data.pickupLocation.size() < 200 &&
+             data.dropoffLocation is string && data.dropoffLocation.size() < 200 &&
+             data.status in ['requested', 'accepted', 'pickup', 'ongoing', 'completed', 'cancelled'] &&
+             data.driverId == request.auth.uid;
+    }
+
+    function isValidDriverStatus(data) {
+      return data.uid == request.auth.uid &&
+             data.isOnline is bool;
+    }
+
+    // Trips Rules
+    match /trips/{tripId} {
+      allow read: if isAuthenticated() && (resource.data.driverId == request.auth.uid);
+      allow create: if isAuthenticated() && isValidTrip(request.resource.data);
+      allow update: if isAuthenticated() && isOwner(resource.data.driverId) && isValidTrip(request.resource.data);
+      allow delete: if false; // Drivers don't delete trips
+    }
+
+    // Driver Status Rules
+    match /drivers/{driverId} {
+      allow read: if isAuthenticated() && isOwner(driverId);
+      allow write: if isAuthenticated() && isOwner(driverId) && isValidDriverStatus(request.resource.data);
+    }
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "entities": {
+    "Trip": {
+      "title": "Trip",
+      "description": "Information about a specific Uber trip.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "passengerName": { "type": "string" },
+        "pickupLocation": { "type": "string" },
+        "dropoffLocation": { "type": "string" },
+        "status": { "type": "string", "enum": ["requested", "accepted", "pickup", "ongoing", "completed", "cancelled"] },
+        "fare": { "type": "number" },
+        "estimatedArrival": { "type": "string", "format": "date-time" },
+        "driverId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["passengerName", "pickupLocation", "dropoffLocation", "status", "driverId"]
+    },
+    "DriverStatus": {
+      "title": "Driver Status",
+      "description": "Real-time status of the driver.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "isOnline": { "type": "boolean" },
+        "currentTripId": { "type": "string" },
+        "lastLocation": {
+          "type": "object",
+          "properties": {
+            "lat": { "type": "number" },
+            "lng": { "type": "number" }
+          }
+        },
+        "totalEarningsToday": { "type": "number" }
+      },
+      "required": ["uid", "isOnline"]
+    }
+  },
+  "firestore": {
+    "/trips/{tripId}": {
+      "schema": "Trip",
+      "description": "Collection of trips."
+    },
+    "/drivers/{driverId}": {
+      "schema": "DriverStatus",
+      "description": "Real-time status for each driver."
+    }
+  }
+}

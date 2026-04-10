@@ -1,0 +1,5 @@
+{
+  "name": "Uber Driver CarPlay Dashboard",
+  "description": "A real-time CarPlay-optimized dashboard for Uber drivers to view trip info, earnings, and navigation status.",
+  "requestFramePermissions": ["geolocation"]
+}
